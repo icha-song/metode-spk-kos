@@ -1,584 +1,144 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pairwise Comparison — SPK Pemilihan Kos</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+@extends('layouts.app')
+@section('title', 'Pairwise Comparison — SPK Pemilihan Kos')
+@section('page-title', 'Perbandingan Berpasangan')
+@section('page-subtitle', 'Isi matriks pairwise menggunakan skala Saaty 1–9')
 
-        :root {
-            --bg:        #F7F6F2;
-            --surface:   #FFFFFF;
-            --border:    #E4E2DA;
-            --border-2:  #C8C5BB;
-            --text-1:    #1A1916;
-            --text-2:    #5C5A54;
-            --text-3:    #9C9A94;
-            --accent:    #2D6A4F;
-            --accent-bg: #EAF4EE;
-            --accent-bd: #A8D5B8;
-            --warn:      #92400E;
-            --warn-bg:   #FEF3C7;
-            --warn-bd:   #FCD34D;
-            --danger:    #991B1B;
-            --danger-bg: #FEF2F2;
-            --danger-bd: #FECACA;
-            --mono:      'DM Mono', monospace;
-            --sans:      'Plus Jakarta Sans', sans-serif;
-            --radius:    10px;
-            --radius-lg: 14px;
-        }
+@section('topbar-actions')
+<a href="{{ route('ahp.hasil') }}"
+   class="flex items-center gap-2 text-xs bg-primary-600 text-white px-3 py-2 rounded-lg hover:bg-primary-700 transition-colors font-medium">
+    Lihat Hasil
+    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <polyline points="9 18 15 12 9 6"/>
+    </svg>
+</a>
+@endsection
 
-        body {
-            font-family: var(--sans);
-            background: var(--bg);
-            color: var(--text-1);
-            min-height: 100vh;
-            padding: 0 0 80px;
-        }
+@section('content')
 
-        /* ── NAV ── */
-        nav {
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            padding: 0 32px;
-            display: flex;
-            align-items: center;
-            gap: 32px;
-            height: 56px;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .nav-brand {
-            font-size: 15px;
-            font-weight: 600;
-            color: var(--text-1);
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .nav-brand svg { color: var(--accent); }
-        .nav-links { display: flex; gap: 4px; }
-        .nav-link {
-            font-size: 13px;
-            color: var(--text-2);
-            text-decoration: none;
-            padding: 5px 12px;
-            border-radius: 6px;
-            transition: background 0.15s, color 0.15s;
-        }
-        .nav-link:hover { background: var(--bg); color: var(--text-1); }
-        .nav-link.active { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
-
-        /* ── LAYOUT ── */
-        .container { max-width: 960px; margin: 0 auto; padding: 40px 24px 0; }
-
-        .page-header { margin-bottom: 32px; }
-        .page-header h1 { font-size: 24px; font-weight: 600; margin-bottom: 6px; }
-        .page-header p  { font-size: 14px; color: var(--text-2); line-height: 1.6; }
-
-        /* ── STEPS INDICATOR ── */
-        .steps {
-            display: flex;
-            align-items: center;
-            gap: 0;
-            margin-bottom: 36px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            overflow: hidden;
-        }
-        .step-item {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 14px 20px;
-            font-size: 13px;
-            color: var(--text-3);
-            border-right: 1px solid var(--border);
-            text-decoration: none;
-        }
-        .step-item:last-child { border-right: none; }
-        .step-item.done { color: var(--text-2); }
-        .step-item.active { color: var(--text-1); background: var(--accent-bg); font-weight: 500; }
-        .step-num {
-            width: 24px; height: 24px;
-            border-radius: 50%;
-            background: var(--bg);
-            border: 1px solid var(--border-2);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 11px; font-weight: 600;
-            flex-shrink: 0;
-        }
-        .step-item.done  .step-num { background: var(--accent-bg); border-color: var(--accent-bd); color: var(--accent); }
-        .step-item.active .step-num { background: var(--accent); border-color: var(--accent); color: #fff; }
-
-        /* ── ALERTS ── */
-        .alert {
-            display: flex;
-            gap: 12px;
-            padding: 14px 16px;
-            border-radius: var(--radius);
-            font-size: 13px;
-            line-height: 1.6;
-            margin-bottom: 24px;
-            border: 1px solid;
-        }
-        .alert-info    { background: var(--accent-bg); border-color: var(--accent-bd); color: var(--accent); }
-        .alert-warning { background: var(--warn-bg);   border-color: var(--warn-bd);   color: var(--warn); }
-        .alert-danger  { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger); }
-        .alert svg { flex-shrink: 0; margin-top: 1px; }
-
-        /* ── CARD ── */
-        .card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            margin-bottom: 20px;
-        }
-        .card-header {
-            padding: 18px 24px 16px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-        }
-        .card-title {
-            font-size: 15px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .card-body { padding: 24px; }
-
-        /* ── SKALA REFERENSI ── */
-        .scale-grid {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 8px;
-            margin-bottom: 0;
-        }
-        .scale-item {
-            text-align: center;
-            padding: 10px 8px;
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            background: var(--bg);
-        }
-        .scale-num {
-            font-family: var(--mono);
-            font-size: 18px;
-            font-weight: 500;
-            color: var(--accent);
-            display: block;
-            margin-bottom: 4px;
-        }
-        .scale-label {
-            font-size: 11px;
-            color: var(--text-2);
-            line-height: 1.4;
-        }
-
-        /* ── MATRIKS TABLE ── */
-        .matrix-wrapper { overflow-x: auto; }
-        .matrix-table {
-            border-collapse: collapse;
-            width: 100%;
-            font-size: 13px;
-        }
-        .matrix-table th {
-            padding: 10px 14px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            font-weight: 500;
-            font-size: 12px;
-            color: var(--text-2);
-            white-space: nowrap;
-        }
-        .matrix-table th.corner {
-            background: var(--bg);
-            color: var(--text-3);
-            font-size: 11px;
-        }
-        .matrix-table td {
-            padding: 8px 10px;
-            border: 1px solid var(--border);
-            text-align: center;
-            vertical-align: middle;
-        }
-        /* Diagonal */
-        .matrix-table td.cell-diag {
-            background: var(--bg);
-            color: var(--text-3);
-            font-family: var(--mono);
-            font-size: 13px;
-        }
-        /* Sel bawah (nilai kebalikan, read-only) */
-        .matrix-table td.cell-lower {
-            background: #FAFAF8;
-            color: var(--text-2);
-            font-family: var(--mono);
-            font-size: 12px;
-        }
-        /* Sel atas (input user) */
-        .matrix-table td.cell-upper {
-            background: var(--surface);
-        }
-
-        /* Input di dalam sel */
-        .cell-input-wrap {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            justify-content: center;
-        }
-        .cell-input {
-            width: 52px;
-            height: 34px;
-            text-align: center;
-            font-family: var(--mono);
-            font-size: 14px;
-            font-weight: 500;
-            border: 1px solid var(--border-2);
-            border-radius: 6px;
-            background: var(--bg);
-            color: var(--text-1);
-            transition: border-color 0.15s, background 0.15s;
-            -moz-appearance: textfield;
-        }
-        .cell-input::-webkit-outer-spin-button,
-        .cell-input::-webkit-inner-spin-button { -webkit-appearance: none; }
-        .cell-input:focus {
-            outline: none;
-            border-color: var(--accent);
-            background: var(--accent-bg);
-        }
-        .cell-input.invalid {
-            border-color: var(--danger);
-            background: var(--danger-bg);
-        }
-
-        /* Slider di bawah input */
-        .cell-slider {
-            display: block;
-            width: 100%;
-            margin-top: 4px;
-            accent-color: var(--accent);
-            cursor: pointer;
-        }
-
-        /* Label perbandingan antar baris */
-        .row-label {
-            font-weight: 500;
-            font-size: 13px;
-            text-align: left !important;
-            padding-left: 16px !important;
-            white-space: nowrap;
-            background: var(--bg);
-        }
-
-        /* ── COMPARISON HELPER ── */
-        .compare-hint {
-            font-size: 11px;
-            color: var(--text-3);
-            margin-top: 6px;
-            text-align: center;
-        }
-
-        /* ── TOMBOL ── */
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 9px 18px;
-            border-radius: var(--radius);
-            font-family: var(--sans);
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            border: 1px solid;
-            transition: all 0.15s;
-            text-decoration: none;
-        }
-        .btn-primary {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: #fff;
-        }
-        .btn-primary:hover { background: #245A42; border-color: #245A42; }
-        .btn-outline {
-            background: var(--surface);
-            border-color: var(--border-2);
-            color: var(--text-1);
-        }
-        .btn-outline:hover { background: var(--bg); }
-        .btn-reset {
-            background: none;
-            border-color: var(--border);
-            color: var(--text-2);
-            font-size: 13px;
-            padding: 7px 14px;
-        }
-        .btn-reset:hover { border-color: var(--border-2); color: var(--text-1); }
-
-        .action-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 20px 24px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            margin-top: 8px;
-        }
-        .action-left  { display: flex; gap: 8px; align-items: center; }
-        .action-right { display: flex; gap: 10px; align-items: center; }
-
-        /* ── LIVE PREVIEW ── */
-        .preview-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-            gap: 10px;
-        }
-        .preview-item {
-            background: var(--bg);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 12px 14px;
-        }
-        .preview-label { font-size: 11px; color: var(--text-3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
-        .preview-val   { font-size: 18px; font-weight: 600; font-family: var(--mono); color: var(--text-1); }
-        .preview-sub   { font-size: 12px; color: var(--text-2); margin-top: 2px; }
-        .text-green { color: var(--accent); }
-        .text-red   { color: var(--danger); }
-
-        /* ── BOBOT PREVIEW ── */
-        .weight-list { display: flex; flex-direction: column; gap: 10px; }
-        .weight-row  { display: flex; align-items: center; gap: 12px; }
-        .weight-name { font-size: 13px; font-weight: 500; flex: 0 0 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .weight-bar-wrap { flex: 1; height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
-        .weight-bar  { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s; }
-        .weight-pct  { font-size: 13px; font-family: var(--mono); color: var(--text-2); min-width: 44px; text-align: right; }
-
-        /* ── RECIPROCAL LABEL ── */
-        .recip-val {
-            font-family: var(--mono);
-            font-size: 13px;
-            color: var(--text-2);
-        }
-
-        /* ── ERROR MSG ── */
-        .field-error { font-size: 11px; color: var(--danger); margin-top: 4px; }
-
-        @media (max-width: 640px) {
-            .scale-grid { grid-template-columns: repeat(3, 1fr); }
-            .steps { display: none; }
-            nav { padding: 0 16px; }
-            .container { padding: 24px 16px 0; }
-        }
-    </style>
-</head>
-<body>
-
-{{-- NAVBAR --}}
-<nav>
-    <a href="/" class="nav-brand">
-        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+{{-- STEP BAR --}}
+<div class="flex items-center gap-2 mb-8">
+    @php $steps = [
+        ['num'=>1,'label'=>'Kriteria','route'=>'kriteria.index',  'active'=>false,'done'=>true],
+        ['num'=>2,'label'=>'Data Kos','route'=>'alternatif.index','active'=>false,'done'=>true],
+        ['num'=>3,'label'=>'Pairwise','route'=>'ahp.pairwise',    'active'=>true, 'done'=>false],
+        ['num'=>4,'label'=>'Hasil',   'route'=>'ahp.hasil',       'active'=>false,'done'=>false],
+    ]; @endphp
+    @foreach($steps as $s)
+        <a href="{{ route($s['route']) }}"
+           class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors
+                  {{ $s['active'] ? 'bg-primary-600 text-white' : ($s['done'] ? 'bg-primary-50 text-primary-700 border border-primary-200' : 'bg-white border border-gray-200 text-gray-500 hover:text-gray-700') }}">
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold
+                         {{ $s['active'] ? 'bg-white/20 text-white' : ($s['done'] ? 'bg-primary-200 text-primary-700' : 'bg-gray-100 text-gray-400') }}">
+                {{ $s['done'] ? '✓' : $s['num'] }}
+            </span>
+            {{ $s['label'] }}
+        </a>
+        @if(!$loop->last)
+        <svg class="w-4 h-4 text-gray-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"/>
         </svg>
-        SPK Pemilihan Kos
-    </a>
-    <div class="nav-links">
-        <a href="{{ route('kriteria.index') }}"    class="nav-link">Kriteria</a>
-        <a href="{{ route('alternatif.index') }}"  class="nav-link">Data Kos</a>
-        <a href="{{ route('ahp.pairwise') }}"      class="nav-link active">Pairwise</a>
-        <a href="{{ route('ahp.hasil') }}"         class="nav-link">Hasil</a>
+        @endif
+    @endforeach
+</div>
+
+{{-- SESSION ALERTS --}}
+@if(session('success'))
+<div class="mb-5 flex items-center gap-3 bg-primary-50 border border-primary-200 text-primary-700 text-sm px-4 py-3 rounded-xl">
+    <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+    {{ session('success') }}
+</div>
+@endif
+
+@if($errors->any())
+<div class="mb-5 flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
+    <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <div>
+        <p class="font-semibold mb-1">Terdapat kesalahan:</p>
+        <ul class="list-disc list-inside space-y-0.5">
+            @foreach($errors->all() as $e) <li>{{ $e }}</li> @endforeach
+        </ul>
     </div>
-</nav>
+</div>
+@endif
 
-<div class="container">
+<div class="grid grid-cols-3 gap-5">
 
-    {{-- PAGE HEADER --}}
-    <div class="page-header">
-        <h1>Perbandingan Berpasangan</h1>
-        <p>Bandingkan setiap pasang kriteria menggunakan skala Saaty (1–9). Nilai kebalikan otomatis dihitung.</p>
-    </div>
+    {{-- KIRI: Skala + Form --}}
+    <div class="col-span-2 space-y-5">
 
-    {{-- STEP INDICATOR --}}
-    <div class="steps">
-        <a href="{{ route('kriteria.index') }}" class="step-item done">
-            <span class="step-num">✓</span> Kriteria
-        </a>
-        <a href="{{ route('alternatif.index') }}" class="step-item done">
-            <span class="step-num">✓</span> Data Kos
-        </a>
-        <span class="step-item active">
-            <span class="step-num">3</span> Pairwise
-        </span>
-        <a href="{{ route('ahp.hasil') }}" class="step-item">
-            <span class="step-num">4</span> Hasil
-        </a>
-    </div>
-
-    {{-- SESSION ALERT --}}
-    @if(session('success'))
-        <div class="alert alert-info">
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-            </svg>
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger">
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            {{ session('error') }}
-        </div>
-    @endif
-
-    {{-- VALIDATION ERRORS --}}
-    @if($errors->any())
-        <div class="alert alert-danger">
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-            <div>
-                <strong>Terdapat kesalahan input:</strong>
-                <ul style="margin-top:6px; padding-left:16px;">
-                    @foreach($errors->all() as $err)
-                        <li>{{ $err }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        </div>
-    @endif
-
-    {{-- INFO --}}
-    <div class="alert alert-info">
-        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-        </svg>
-        <div>
-            Isi nilai pada sel <strong>berwarna putih</strong> (segitiga atas). Sel abu-abu adalah diagonal (nilai = 1) dan nilai kebalikan otomatis dihitung. Setelah selesai, klik <strong>Simpan & Hitung</strong>.
-        </div>
-    </div>
-
-    {{-- SKALA REFERENSI --}}
-    <div class="card">
-        <div class="card-header">
-            <div class="card-title">
-                <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-                </svg>
-                Referensi Skala Saaty
-            </div>
-        </div>
-        <div class="card-body">
-            <div class="scale-grid">
-                @foreach([
-                    ['1', 'Sama penting'],
-                    ['3', 'Sedikit lebih penting'],
-                    ['5', 'Lebih penting'],
-                    ['7', 'Sangat lebih penting'],
-                    ['9', 'Mutlak lebih penting'],
-                ] as [$num, $label])
-                <div class="scale-item">
-                    <span class="scale-num">{{ $num }}</span>
-                    <span class="scale-label">{{ $label }}</span>
+        {{-- Referensi Skala --}}
+        <div class="bg-white rounded-2xl border border-gray-200 p-5">
+            <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Referensi Skala Saaty</h3>
+            <div class="grid grid-cols-5 gap-2">
+                @foreach([['1','Sama penting'],['3','Sedikit lebih'],['5','Lebih penting'],['7','Sangat lebih'],['9','Mutlak lebih']] as [$num,$lbl])
+                <div class="text-center bg-gray-50 rounded-xl p-3 border border-gray-100">
+                    <div class="text-2xl font-bold font-mono text-primary-600 mb-1">{{ $num }}</div>
+                    <div class="text-xs text-gray-500 leading-tight">{{ $lbl }}</div>
                 </div>
                 @endforeach
             </div>
-            <p style="font-size:12px; color:var(--text-3); margin-top:12px;">
-                Nilai genap (2, 4, 6, 8) adalah kompromi antara dua skala di atas.
-                Jika A lebih penting dari B = 5, maka B terhadap A = 1/5 (otomatis).
-            </p>
+            <p class="text-xs text-gray-400 mt-3">Nilai genap (2,4,6,8) = kompromi antar skala. Jika A vs B = 5 maka B vs A = 1/5 (otomatis).</p>
         </div>
-    </div>
 
-    {{-- FORM MATRIKS --}}
-    <form method="POST" action="{{ route('ahp.savePairwise') }}" id="pairwiseForm">
-        @csrf
-
-        <div class="card">
-            <div class="card-header">
-                <div class="card-title">
-                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>
-                    </svg>
-                    Matriks Perbandingan Berpasangan
-                    <span style="font-size:12px; font-weight:400; color:var(--text-3);">({{ $n }} × {{ $n }})</span>
+        {{-- Matriks --}}
+        <form method="POST" action="{{ route('ahp.savePairwise') }}" id="pairwiseForm">
+            @csrf
+            <div class="bg-white rounded-2xl border border-gray-200">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900">Matriks Perbandingan</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Isi sel putih (segitiga atas). Sel abu = diagonal/kebalikan otomatis.</p>
+                    </div>
+                    <button type="button" id="resetBtn"
+                        class="text-xs font-medium text-gray-500 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition-colors">
+                        Reset ke 1
+                    </button>
                 </div>
-                <button type="button" class="btn btn-reset" id="resetBtn">
-                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.7"/>
-                    </svg>
-                    Reset ke 1
-                </button>
-            </div>
-            <div class="card-body">
-                <div class="matrix-wrapper">
-                    <table class="matrix-table" id="matrixTable">
+
+                <div class="overflow-x-auto p-5">
+                    <table class="w-full text-sm border-collapse">
                         <thead>
                             <tr>
-                                <th class="corner">Kriteria</th>
+                                <th class="text-left text-xs font-semibold text-gray-400 pb-3 pr-4 whitespace-nowrap">Kriteria</th>
                                 @foreach($kriteria as $k)
-                                    <th>{{ $k->nama }}</th>
+                                <th class="text-center text-xs font-semibold text-gray-500 pb-3 px-2 whitespace-nowrap">{{ $k->nama }}</th>
                                 @endforeach
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($rows as $rowIdx => $row)
                             <tr>
-                                <td class="row-label">{{ $row['kriteria']->nama }}</td>
-
+                                <td class="text-xs font-semibold text-gray-700 pr-4 py-2 whitespace-nowrap">{{ $row['kriteria']->nama }}</td>
                                 @foreach($row['cols'] as $col)
                                     @if($col['is_diag'])
-                                        {{-- Diagonal --}}
-                                        <td class="cell-diag">1</td>
-
+                                        <td class="px-2 py-2 text-center">
+                                            <div class="w-14 h-9 bg-gray-100 rounded-lg flex items-center justify-center font-mono text-sm text-gray-400 mx-auto">1</div>
+                                        </td>
                                     @elseif($col['is_upper'])
-                                        {{-- Sel input (segitiga atas) --}}
-                                        <td class="cell-upper">
-                                            <div class="cell-input-wrap">
-                                                <input
-                                                    type="number"
+                                        <td class="px-2 py-2 text-center">
+                                            <div class="space-y-1">
+                                                <input type="number"
                                                     name="matrix_{{ $col['i'] }}_{{ $col['j'] }}"
                                                     id="cell_{{ $col['i'] }}_{{ $col['j'] }}"
-                                                    class="cell-input @error('matrix_'.$col['i'].'_'.$col['j']) invalid @enderror"
                                                     min="1" max="9" step="1"
-                                                    value="{{ old('matrix_'.$col['i'].'_'.$col['j'], $col['display'] === '1' ? 1 : $col['display']) }}"
-                                                    data-i="{{ $col['i'] }}"
-                                                    data-j="{{ $col['j'] }}"
-                                                >
+                                                    value="{{ old('matrix_'.$col['i'].'_'.$col['j'], (int)$col['display'] ?: 1) }}"
+                                                    data-i="{{ $col['i'] }}" data-j="{{ $col['j'] }}"
+                                                    class="w-14 h-9 text-center font-mono text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition mx-auto block
+                                                           [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                                <input type="range" min="1" max="9" step="1"
+                                                    value="{{ old('matrix_'.$col['i'].'_'.$col['j'], 1) }}"
+                                                    data-i="{{ $col['i'] }}" data-j="{{ $col['j'] }}"
+                                                    class="w-14 accent-primary-600 cursor-pointer">
                                             </div>
-                                            <input
-                                                type="range"
-                                                class="cell-slider"
-                                                min="1" max="9" step="1"
-                                                value="{{ old('matrix_'.$col['i'].'_'.$col['j'], 1) }}"
-                                                data-i="{{ $col['i'] }}"
-                                                data-j="{{ $col['j'] }}"
-                                            >
-                                            <div class="compare-hint" id="hint_{{ $col['i'] }}_{{ $col['j'] }}">—</div>
                                         </td>
-
                                     @else
-                                        {{-- Nilai kebalikan (read-only) --}}
-                                        <td class="cell-lower">
-                                            <span class="recip-val" id="recip_{{ $col['i'] }}_{{ $col['j'] }}">
-                                                {{ $col['display'] }}
-                                            </span>
+                                        <td class="px-2 py-2 text-center">
+                                            <div class="w-14 h-9 bg-gray-50 border border-gray-100 rounded-lg flex items-center justify-center font-mono text-xs text-gray-400 mx-auto"
+                                                 id="recip_{{ $col['i'] }}_{{ $col['j'] }}">{{ $col['display'] }}</div>
                                         </td>
                                     @endif
                                 @endforeach
@@ -587,276 +147,177 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
-        </div>
 
-        {{-- LIVE PREVIEW: BOBOT SEMENTARA --}}
-        <div class="card" id="previewCard">
-            <div class="card-header">
-                <div class="card-title">
-                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                    </svg>
-                    Pratinjau Bobot Sementara
-                    <span style="font-size:12px; font-weight:400; color:var(--text-3);">diperbarui otomatis</span>
+                <div class="flex items-center justify-between px-5 py-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+                    <span class="text-xs text-gray-400" id="validStatus">—</span>
+                    <button type="submit"
+                        class="flex items-center gap-2 text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 px-5 py-2.5 rounded-xl transition-colors">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                            <polyline points="17 21 17 13 7 13 7 21"/>
+                        </svg>
+                        Simpan & Hitung
+                    </button>
                 </div>
             </div>
-            <div class="card-body">
-                <div class="preview-grid" style="margin-bottom:20px;">
-                    <div class="preview-item">
-                        <div class="preview-label">λmax</div>
-                        <div class="preview-val" id="prev-lambda">—</div>
-                    </div>
-                    <div class="preview-item">
-                        <div class="preview-label">CI</div>
-                        <div class="preview-val" id="prev-ci">—</div>
-                    </div>
-                    <div class="preview-item">
-                        <div class="preview-label">RI (n={{ $n }})</div>
-                        <div class="preview-val">{{ number_format($ri, 2) }}</div>
-                    </div>
-                    <div class="preview-item">
-                        <div class="preview-label">CR</div>
-                        <div class="preview-val" id="prev-cr">—</div>
-                        <div class="preview-sub" id="prev-cr-status">—</div>
-                    </div>
+        </form>
+    </div>
+
+    {{-- KANAN: Live Preview --}}
+    <div class="col-span-1 space-y-4">
+
+        {{-- Metric CR --}}
+        <div class="bg-white rounded-2xl border border-gray-200 p-5">
+            <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Pratinjau Konsistensi</h3>
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="bg-gray-50 rounded-xl p-3 text-center">
+                    <div class="text-xs text-gray-400 mb-1">λmax</div>
+                    <div class="text-lg font-bold font-mono text-gray-900" id="prev-lambda">—</div>
                 </div>
-                <div class="weight-list" id="weightList">
-                    @foreach($kriteria as $k)
-                    <div class="weight-row">
-                        <span class="weight-name">{{ $k->nama }}</span>
-                        <div class="weight-bar-wrap">
-                            <div class="weight-bar" id="wbar_{{ $loop->index }}" style="width:0%"></div>
-                        </div>
-                        <span class="weight-pct" id="wpct_{{ $loop->index }}">—</span>
-                    </div>
-                    @endforeach
+                <div class="bg-gray-50 rounded-xl p-3 text-center">
+                    <div class="text-xs text-gray-400 mb-1">CI</div>
+                    <div class="text-lg font-bold font-mono text-gray-900" id="prev-ci">—</div>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-3 text-center">
+                    <div class="text-xs text-gray-400 mb-1">RI (n={{ $n }})</div>
+                    <div class="text-lg font-bold font-mono text-gray-900">{{ number_format($ri, 2) }}</div>
+                </div>
+                <div class="rounded-xl p-3 text-center" id="cr-box">
+                    <div class="text-xs text-gray-400 mb-1">CR</div>
+                    <div class="text-lg font-bold font-mono" id="prev-cr">—</div>
+                    <div class="text-xs mt-1" id="prev-cr-status">—</div>
                 </div>
             </div>
         </div>
 
-        {{-- ACTION BAR --}}
-        <div class="action-bar">
-            <div class="action-left">
-                <a href="{{ route('alternatif.index') }}" class="btn btn-outline">
-                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
-                    </svg>
-                    Kembali
-                </a>
-                <span style="font-size:13px; color:var(--text-3);" id="validStatus">Semua input valid</span>
-            </div>
-            <div class="action-right">
-                <button type="submit" class="btn btn-primary" id="submitBtn">
-                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                        <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
-                    </svg>
-                    Simpan & Hitung
-                </button>
+        {{-- Bobot --}}
+        <div class="bg-white rounded-2xl border border-gray-200 p-5">
+            <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Bobot Sementara</h3>
+            <div class="space-y-3" id="weightList">
+                @foreach($kriteria as $k)
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-gray-700 truncate max-w-[120px]">{{ $k->nama }}</span>
+                        <span class="text-xs font-mono text-gray-500" id="wpct_{{ $loop->index }}">—</span>
+                    </div>
+                    <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-primary-500 rounded-full transition-all duration-300" id="wbar_{{ $loop->index }}" style="width:0%"></div>
+                    </div>
+                </div>
+                @endforeach
             </div>
         </div>
 
-    </form>
-
+    </div>
 </div>
 
+@endsection
+
+@push('scripts')
 <script>
-// Data kriteria dari blade
-const kriteriaNames = @json($kriteria->pluck('nama'));
 const n = {{ $n }};
+const kriteriaNames = @json($kriteria->pluck('nama'));
 const RI_TABLE = {1:0,2:0,3:0.58,4:0.90,5:1.12,6:1.24,7:1.32,8:1.41,9:1.45,10:1.49};
+const scaleHints = {1:'Sama penting',2:'Kompromi',3:'Sedikit lebih penting',4:'Kompromi',5:'Lebih penting',6:'Kompromi',7:'Sangat lebih penting',8:'Kompromi',9:'Mutlak lebih penting'};
 
-const scaleHints = {
-    1: 'Sama penting',
-    2: 'Kompromi (sama – sedikit)',
-    3: 'Sedikit lebih penting',
-    4: 'Kompromi (sedikit – lebih)',
-    5: 'Lebih penting',
-    6: 'Kompromi (lebih – sangat)',
-    7: 'Sangat lebih penting',
-    8: 'Kompromi (sangat – mutlak)',
-    9: 'Mutlak lebih penting',
-};
-
-// Bangun matriks dari input
 function getMatrix() {
-    const m = Array.from({length: n}, (_, i) =>
-        Array.from({length: n}, (_, j) => i === j ? 1.0 : 0)
-    );
-    for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
-            const el = document.getElementById(`cell_${i}_${j}`);
-            const v = parseFloat(el?.value) || 1;
-            const val = Math.min(9, Math.max(1, v));
-            m[i][j] = val;
-            m[j][i] = 1 / val;
-        }
+    const m = Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1.0:0));
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+        const v=Math.min(9,Math.max(1,parseFloat(document.getElementById(`cell_${i}_${j}`)?.value)||1));
+        m[i][j]=v; m[j][i]=1/v;
     }
     return m;
 }
 
-// Hitung bobot AHP
-function calcAHP(matrix) {
-    // Normalisasi
-    const colSums = Array(n).fill(0);
-    for (let j = 0; j < n; j++)
-        for (let i = 0; i < n; i++)
-            colSums[j] += matrix[i][j];
-
-    const norm = matrix.map(row => row.map((v, j) => colSums[j] ? v / colSums[j] : 0));
-    const weights = norm.map(row => row.reduce((a, b) => a + b, 0) / n);
-
-    // Consistency
-    const wsv = Array(n).fill(0);
-    for (let i = 0; i < n; i++)
-        for (let j = 0; j < n; j++)
-            wsv[i] += matrix[i][j] * weights[j];
-
-    const cv = wsv.map((v, i) => weights[i] ? v / weights[i] : 0);
-    const lambdaMax = cv.reduce((a, b) => a + b, 0) / n;
-    const ci = n > 1 ? (lambdaMax - n) / (n - 1) : 0;
-    const ri = RI_TABLE[n] || 1.49;
-    const cr = ri ? ci / ri : 0;
-
-    return { weights, lambdaMax, ci, ri, cr };
+function calcAHP(matrix){
+    const colSums=Array(n).fill(0);
+    for(let j=0;j<n;j++) for(let i=0;i<n;i++) colSums[j]+=matrix[i][j];
+    const norm=matrix.map(row=>row.map((v,j)=>colSums[j]?v/colSums[j]:0));
+    const weights=norm.map(row=>row.reduce((a,b)=>a+b,0)/n);
+    const wsv=Array(n).fill(0);
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++) wsv[i]+=matrix[i][j]*weights[j];
+    const cv=wsv.map((v,i)=>weights[i]?v/weights[i]:0);
+    const lambdaMax=cv.reduce((a,b)=>a+b,0)/n;
+    const ci=n>1?(lambdaMax-n)/(n-1):0;
+    const ri=RI_TABLE[n]||1.49;
+    const cr=ri?ci/ri:0;
+    return {weights,lambdaMax,ci,cr};
 }
 
-// Update reciprocal cells
-function updateReciprocals() {
-    for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
-            const inp = document.getElementById(`cell_${i}_${j}`);
-            const v = parseFloat(inp?.value) || 1;
-            const val = Math.min(9, Math.max(1, v));
-            const recipEl = document.getElementById(`recip_${j}_${i}`);
-            if (recipEl) {
-                if (val === 1) {
-                    recipEl.textContent = '1';
-                } else {
-                    recipEl.textContent = `1/${val}`;
-                }
-            }
-        }
+function updateReciprocals(){
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+        const v=Math.min(9,Math.max(1,Math.round(parseFloat(document.getElementById(`cell_${i}_${j}`)?.value)||1)));
+        const el=document.getElementById(`recip_${j}_${i}`);
+        if(el) el.textContent=v===1?'1':`1/${v}`;
     }
 }
 
-// Update hints
-function updateHints() {
-    for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
-            const inp = document.getElementById(`cell_${i}_${j}`);
-            const v = Math.round(parseFloat(inp?.value) || 1);
-            const hintEl = document.getElementById(`hint_${i}_${j}`);
-            if (hintEl) {
-                if (v === 1) {
-                    hintEl.textContent = `${kriteriaNames[i]} = ${kriteriaNames[j]}`;
-                } else {
-                    hintEl.textContent = `${kriteriaNames[i]} → ${kriteriaNames[j]}: ${scaleHints[v] || ''}`;
-                }
-            }
-        }
-    }
-}
-
-// Update preview panel
-function updatePreview() {
-    const matrix = getMatrix();
-    const { weights, lambdaMax, ci, cr } = calcAHP(matrix);
-
-    document.getElementById('prev-lambda').textContent = lambdaMax.toFixed(4);
-    document.getElementById('prev-ci').textContent     = ci.toFixed(4);
-
-    const crEl     = document.getElementById('prev-cr');
-    const crStatus = document.getElementById('prev-cr-status');
-    crEl.textContent = cr.toFixed(4);
-
-    if (cr <= 0.1) {
-        crEl.className     = 'preview-val text-green';
-        crStatus.textContent  = '✓ Konsisten (CR ≤ 0.1)';
-        crStatus.style.color  = 'var(--accent)';
+function updatePreview(){
+    const matrix=getMatrix();
+    const {weights,lambdaMax,ci,cr}=calcAHP(matrix);
+    document.getElementById('prev-lambda').textContent=lambdaMax.toFixed(4);
+    document.getElementById('prev-ci').textContent=ci.toFixed(4);
+    const crEl=document.getElementById('prev-cr');
+    const crStatus=document.getElementById('prev-cr-status');
+    const crBox=document.getElementById('cr-box');
+    crEl.textContent=cr.toFixed(4);
+    if(cr<=0.1){
+        crEl.className='text-lg font-bold font-mono text-primary-600';
+        crStatus.textContent='✓ Konsisten';
+        crStatus.className='text-xs mt-1 text-primary-500';
+        crBox.className='rounded-xl p-3 text-center bg-primary-50';
     } else {
-        crEl.className     = 'preview-val text-red';
-        crStatus.textContent  = '✗ Tidak konsisten (CR > 0.1)';
-        crStatus.style.color  = 'var(--danger)';
+        crEl.className='text-lg font-bold font-mono text-red-500';
+        crStatus.textContent='✗ Tidak konsisten';
+        crStatus.className='text-xs mt-1 text-red-400';
+        crBox.className='rounded-xl p-3 text-center bg-red-50';
     }
-
-    // Bobot bars
-    weights.forEach((w, i) => {
-        const bar = document.getElementById(`wbar_${i}`);
-        const pct = document.getElementById(`wpct_${i}`);
-        if (bar) bar.style.width = (w * 100).toFixed(1) + '%';
-        if (pct) pct.textContent = (w * 100).toFixed(1) + '%';
+    weights.forEach((w,i)=>{
+        const bar=document.getElementById(`wbar_${i}`);
+        const pct=document.getElementById(`wpct_${i}`);
+        if(bar) bar.style.width=(w*100).toFixed(1)+'%';
+        if(pct) pct.textContent=(w*100).toFixed(1)+'%';
     });
-
-    // Status valid
-    const validEl = document.getElementById('validStatus');
-    let allValid = true;
-    for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
-            const v = parseFloat(document.getElementById(`cell_${i}_${j}`)?.value);
-            if (!v || v < 1 || v > 9) { allValid = false; break; }
-        }
+    let allValid=true;
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+        const v=parseFloat(document.getElementById(`cell_${i}_${j}`)?.value);
+        if(!v||v<1||v>9){allValid=false;break;}
     }
-    validEl.textContent = allValid ? '✓ Semua input valid' : '⚠ Periksa nilai input (harus 1–9)';
-    validEl.style.color = allValid ? 'var(--accent)' : 'var(--warn)';
+    const vs=document.getElementById('validStatus');
+    vs.textContent=allValid?'✓ Semua input valid (1–9)':'⚠ Periksa nilai input — harus antara 1 dan 9';
+    vs.className='text-xs '+(allValid?'text-primary-600':'text-amber-500');
 }
 
-// Sync slider ↔ input
-function syncInput(i, j, val) {
-    const input  = document.getElementById(`cell_${i}_${j}`);
-    const slider = document.querySelector(`input[type=range][data-i="${i}"][data-j="${j}"]`);
-    if (input)  input.value  = val;
-    if (slider) slider.value = val;
-    updateReciprocals();
-    updateHints();
-    updatePreview();
+function syncInput(i,j,val){
+    const inp=document.getElementById(`cell_${i}_${j}`);
+    const sl=document.querySelector(`input[type=range][data-i="${i}"][data-j="${j}"]`);
+    if(inp) inp.value=val;
+    if(sl) sl.value=val;
+    updateReciprocals(); updatePreview();
 }
 
-// Event listeners
-document.querySelectorAll('.cell-input').forEach(inp => {
-    inp.addEventListener('input', () => {
-        const i = inp.dataset.i, j = inp.dataset.j;
-        const v = Math.min(9, Math.max(1, Math.round(parseFloat(inp.value) || 1)));
-        syncInput(i, j, v);
-        inp.classList.toggle('invalid', v < 1 || v > 9 || isNaN(v));
+document.querySelectorAll('.cell-input, input[type=number][data-i]').forEach(inp=>{
+    inp.addEventListener('input',()=>{
+        const v=Math.min(9,Math.max(1,Math.round(parseFloat(inp.value)||1)));
+        syncInput(inp.dataset.i,inp.dataset.j,v);
     });
 });
 
-document.querySelectorAll('.cell-slider').forEach(sl => {
-    sl.addEventListener('input', () => {
-        syncInput(sl.dataset.i, sl.dataset.j, sl.value);
-    });
+document.querySelectorAll('input[type=range][data-i]').forEach(sl=>{
+    sl.addEventListener('input',()=>syncInput(sl.dataset.i,sl.dataset.j,sl.value));
 });
 
-// Reset button
-document.getElementById('resetBtn').addEventListener('click', () => {
-    document.querySelectorAll('.cell-input').forEach(inp => inp.value = 1);
-    document.querySelectorAll('.cell-slider').forEach(sl => sl.value = 1);
-    updateReciprocals();
-    updateHints();
-    updatePreview();
+document.getElementById('resetBtn').addEventListener('click',()=>{
+    document.querySelectorAll('input[type=number][data-i]').forEach(i=>i.value=1);
+    document.querySelectorAll('input[type=range][data-i]').forEach(s=>s.value=1);
+    updateReciprocals(); updatePreview();
 });
 
-// Form submit: validasi CR
-document.getElementById('pairwiseForm').addEventListener('submit', function(e) {
-    const matrix = getMatrix();
-    const { cr }  = calcAHP(matrix);
-
-    if (cr > 0.1) {
-        const proceed = confirm(
-            `CR = ${cr.toFixed(4)} > 0.1\n\nPenilaian belum konsisten. ` +
-            `Hasil AHP mungkin tidak akurat.\n\nTetap simpan?`
-        );
-        if (!proceed) e.preventDefault();
-    }
+document.getElementById('pairwiseForm').addEventListener('submit',function(e){
+    const {cr}=calcAHP(getMatrix());
+    if(cr>0.1&&!confirm(`CR = ${cr.toFixed(4)} > 0.1\nPenilaian belum konsisten. Tetap simpan?`)) e.preventDefault();
 });
 
-// Init saat halaman load
-updateReciprocals();
-updateHints();
-updatePreview();
+updateReciprocals(); updatePreview();
 </script>
-
-</body>
-</html>
+@endpush

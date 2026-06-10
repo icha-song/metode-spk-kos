@@ -4,40 +4,52 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Alternatif extends Model
 {
     protected $table = 'alternatif';
 
     protected $fillable = [
-        'nama',
-        'kode',
-        'alamat',
-        'pemilik',
-        'no_telp',
-        'keterangan',
+        'nama', 'kode', 'alamat', 'pemilik',
+        'no_telp', 'keterangan', 'fasilitas_deskripsi',
     ];
 
-    // Nilai kos ini untuk setiap kriteria
     public function nilaiAlternatif(): HasMany
     {
-        return $this->hasMany(nilaiAlternatif::class, 'alternatif_id');
+        return $this->hasMany(NilaiAlternatif::class, 'alternatif_id');
     }
 
-    // Hasil AHP kos ini
     public function hasilAhp(): HasMany
     {
         return $this->hasMany(HasilAhp::class, 'alternatif_id');
     }
 
-    // Helper: ambil nilai untuk kriteria tertentu
     public function getNilai(int $kriteriaId): ?float
     {
         $nilai = $this->nilaiAlternatif
             ->where('kriteria_id', $kriteriaId)
             ->first();
-
         return $nilai ? (float) $nilai->nilai : null;
+    }
+
+    /**
+     * Hitung nilai fasilitas otomatis dari jumlah item (dipisah koma).
+     * Contoh: "Kamar mandi dalam, WiFi, AC" → 3
+     * Maksimal 10.
+     */
+    public function hitungNilaiFasilitas(): int
+    {
+        if (empty($this->fasilitas_deskripsi)) return 0;
+        $list = array_filter(array_map('trim', explode(',', $this->fasilitas_deskripsi)));
+        return min(count($list), 10);
+    }
+
+    /**
+     * Ambil daftar fasilitas sebagai array.
+     */
+    public function getFasilitasArray(): array
+    {
+        if (empty($this->fasilitas_deskripsi)) return [];
+        return array_values(array_filter(array_map('trim', explode(',', $this->fasilitas_deskripsi))));
     }
 }
